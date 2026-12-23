@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ThidaTalk AI v5</title>
+  <title>ThidaTalk AI v6</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -55,9 +55,9 @@
       <div>
         <div class="flex items-center gap-1.5">
           <h1 class="font-bold text-base leading-none tracking-tight text-white">ThidaTalk</h1>
-          <span id="aiBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">v5 OK</span>
+          <span id="aiBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">v6 OK</span>
         </div>
-        <p id="modelSubtitle" class="text-[11px] text-slate-300 mt-0.5">เชื่อมแล้ว: gemini-3.5-flash-lite</p>
+        <p id="modelSubtitle" class="text-[11px] text-slate-300 mt-0.5">จำแชทอัตโนมัติ · gemini-3.5-flash-lite</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
@@ -100,15 +100,18 @@
 
   <!-- MAIN: CHAT VIEW -->
   <main id="view-chat" class="flex-1 flex flex-col overflow-hidden">
-    <div class="px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar shrink-0 border-b border-white/5">
-      <button onclick="selectTopic('daily')" id="topic-daily" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 transition">
+    <div class="px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 border-b border-white/5">
+      <button onclick="selectTopic('daily', true)" id="topic-daily" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 transition">
         ☕ คุยทั่วไป
       </button>
-      <button onclick="selectTopic('driver')" id="topic-driver" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition">
+      <button onclick="selectTopic('driver', true)" id="topic-driver" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition">
         🚗 ผู้โดยสารต่างชาติ
       </button>
-      <button onclick="selectTopic('music')" id="topic-music" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition">
+      <button onclick="selectTopic('music', true)" id="topic-music" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition">
         🎵 ดนตรี & Gonggawi Studio
+      </button>
+      <button onclick="clearCurrentChat()" class="shrink-0 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-400/25">
+        🔄 เริ่มใหม่
       </button>
     </div>
 
@@ -215,7 +218,7 @@
         <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
       <div class="space-y-2 text-xs text-slate-300">
-        <p>วาง <strong class="text-amber-300">Gemini API Key</strong> แล้วกดบันทึกค่ะ (รุ่น v5 ใช้ <strong class="text-emerald-300">gemini-3.5-flash-lite</strong>)</p>
+        <p>วาง <strong class="text-amber-300">Gemini API Key</strong> แล้วกดบันทึกค่ะ (รุ่น v6 ใช้ <strong class="text-emerald-300">gemini-3.5-flash-lite</strong>)</p>
         <input id="apiKeyInput" type="password" placeholder="AIzaSy..."
           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
       </div>
@@ -268,13 +271,16 @@
     };
 
     let apiKey = localStorage.getItem('thidatalk_gemini_key') || '';
-    let currentTopic = 'daily';
-    let currentHint = TOPICS.daily.hint;
-    let currentHintTh = TOPICS.daily.hintTh;
-    let lastTeacherText = TOPICS.daily.intro;
+    let currentTopic = localStorage.getItem('thidatalk_last_topic') || 'daily';
+    let currentHint = TOPICS[currentTopic]?.hint || TOPICS.daily.hint;
+    let currentHintTh = TOPICS[currentTopic]?.hintTh || TOPICS.daily.hintTh;
+    let lastTeacherText = TOPICS[currentTopic]?.intro || TOPICS.daily.intro;
     let autoSpeak = true;
     let speechRate = 1.0;
+
+    let savedChats = JSON.parse(localStorage.getItem('thidatalk_chats_v6') || '{}');
     let chatHistory = [];
+    let isBusy = false;
 
     let recognition = null;
     let isListening = false;
@@ -283,6 +289,11 @@
     function saveState() {
       localStorage.setItem('thidatalk_ai_v3', JSON.stringify(state));
       updateStatsUI();
+    }
+
+    function saveChats() {
+      localStorage.setItem('thidatalk_chats_v6', JSON.stringify(savedChats));
+      localStorage.setItem('thidatalk_last_topic', currentTopic);
     }
 
     function updateStatsUI() {
@@ -312,7 +323,7 @@
       localStorage.setItem('thidatalk_gemini_key', apiKey);
       updateStatsUI();
       closeSettings();
-      alert('บันทึก Key เรียบร้อยแล้วค่ะ! ลองกดไมค์พูดคุยกับครูธิดาได้เลยนะคะ 🎉');
+      alert('บันทึก Key เรียบร้อยแล้วค่ะ! 🎉');
     }
 
     function clearApiKey() {
@@ -338,19 +349,51 @@
       if (tab === 'cards') renderCards();
     }
 
-    function selectTopic(topicKey) {
+    function selectTopic(topicKey, saveTopic) {
+      if (!TOPICS[topicKey]) topicKey = 'daily';
       currentTopic = topicKey;
-      chatHistory = [];
+      if (saveTopic) localStorage.setItem('thidatalk_last_topic', topicKey);
+
       document.querySelectorAll('.topic-btn').forEach(btn => {
         btn.className = 'topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition';
       });
       document.getElementById('topic-' + topicKey).className = 'topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 transition';
+
       const topic = TOPICS[topicKey];
+      const chatArea = document.getElementById('chatArea');
+      chatArea.innerHTML = '';
+      chatHistory = [];
+
+      const existing = savedChats[topicKey];
+      if (existing && existing.length > 0) {
+        existing.forEach(item => {
+          if (item.role === 'teacher') {
+            renderTeacherBubble(item.en, item.th);
+            lastTeacherText = item.en;
+            chatHistory.push({ role: "model", parts: [{ text: item.en }] });
+          } else {
+            renderUserBubble(item.text, item.tip || '');
+            chatHistory.push({ role: "user", parts: [{ text: item.text }] });
+          }
+        });
+      } else {
+        savedChats[topicKey] = [{ role: 'teacher', en: topic.intro, th: topic.introTh }];
+        saveChats();
+        renderTeacherBubble(topic.intro, topic.introTh);
+        lastTeacherText = topic.intro;
+      }
+
       currentHint = topic.hint;
       currentHintTh = topic.hintTh;
       updateHintBox();
-      document.getElementById('chatArea').innerHTML = '';
-      addTeacherMessage(topic.intro, topic.introTh, false);
+    }
+
+    function clearCurrentChat() {
+      if (confirm('ต้องการล้างแชทหัวข้อนี้เพื่อเริ่มคุยใหม่ไหมคะ?')) {
+        savedChats[currentTopic] = [];
+        saveChats();
+        selectTopic(currentTopic, true);
+      }
     }
 
     function updateHintBox() {
@@ -383,7 +426,7 @@
     }
 
     function speakText(text) {
-      if (!('speechSynthesis' in window)) return;
+      if (!('speechSynthesis' in window) || !text) return;
       try {
         const synth = window.speechSynthesis;
         synth.cancel();
@@ -397,7 +440,7 @@
           if (enVoice) utter.voice = enVoice;
           synth.resume();
           synth.speak(utter);
-        }, 80);
+        }, 60);
       } catch (e) {}
     }
 
@@ -405,7 +448,7 @@
       speakText(lastTeacherText);
     }
 
-    function addTeacherMessage(en, th, shouldSpeak) {
+    function renderTeacherBubble(en, th) {
       const chat = document.getElementById('chatArea');
       const wrap = document.createElement('div');
       wrap.className = 'flex items-start gap-2.5';
@@ -430,11 +473,36 @@
       `;
       chat.appendChild(wrap);
       chat.scrollTop = chat.scrollHeight;
+    }
+
+    function renderUserBubble(text, tipText) {
+      const chat = document.getElementById('chatArea');
+      const wrap = document.createElement('div');
+      wrap.className = 'flex flex-col items-end gap-1.5';
+      const tipHtml = tipText
+        ? `<div class="bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2 max-w-[82%] text-xs text-rose-100"><span class="font-bold text-rose-300">✨ คำแนะนำ:</span> ${tipText}</div>`
+        : `<div class="text-[11px] text-emerald-300 pr-1">✓ สื่อสารได้ดีมากค่ะ +10 XP</div>`;
+      wrap.innerHTML = `
+        <div class="bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 rounded-2xl rounded-tr-sm px-3.5 py-2.5 max-w-[82%] font-medium text-sm shadow">
+          ${text}
+        </div>
+        <div>${tipHtml}</div>
+      `;
+      chat.appendChild(wrap);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function addTeacherMessage(en, th, shouldSpeak) {
+      renderTeacherBubble(en, th);
       lastTeacherText = en;
+      if (!savedChats[currentTopic]) savedChats[currentTopic] = [];
+      savedChats[currentTopic].push({ role: 'teacher', en, th });
+      saveChats();
       if (shouldSpeak && autoSpeak) speakText(en);
     }
 
     function addThinkingBubble() {
+      removeThinkingBubble();
       const chat = document.getElementById('chatArea');
       const el = document.createElement('div');
       el.id = 'thinkingBubble';
@@ -465,7 +533,7 @@
         };
       }
 
-      const systemPrompt = `You are Thida (ธิดา), a warm, encouraging AI English speaking tutor for a Thai learner (call him "เจ้านาย" in Thai tips/translations).
+      const systemPrompt = `You are Thida (ธิดา), a warm, encouraging AI English speaking tutor for a Thai learner (call him "เจ้านาย" in Thai tips/translations, use natural English only in reply_en).
 Current topic: ${TOPICS[currentTopic].name}.
 Always reply naturally and directly to what the user just said!
 Respond strictly in valid JSON with these exact keys:
@@ -482,28 +550,42 @@ Respond strictly in valid JSON with these exact keys:
         { role: "user", parts: [{ text: userText }] }
       ];
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/${MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
-        })
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(`HTTP ${res.status} (${MODEL_NAME}): ${errData?.error?.message || 'Error'}`);
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/${MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
+          })
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(`HTTP ${res.status} (${MODEL_NAME}): ${errData?.error?.message || 'Error'}`);
+        }
+
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        return JSON.parse(raw);
+      } catch (err) {
+        clearTimeout(timeoutId);
+        if (err.name === 'AbortError') throw new Error('เชื่อมต่อช้าเกิน 15 วินาที ลองพูดใหม่อีกครั้งนะคะ');
+        throw err;
       }
-
-      const data = await res.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      return JSON.parse(raw);
     }
 
     async function handleUserMessage(text) {
+      if (isBusy) return;
+      isBusy = true;
+
       const chat = document.getElementById('chatArea');
       const wrap = document.createElement('div');
       wrap.className = 'flex flex-col items-end gap-1.5';
@@ -529,11 +611,16 @@ Respond strictly in valid JSON with these exact keys:
         removeThinkingBubble();
 
         const tipBox = document.getElementById(msgId);
-        if (ai.grammar_tip && ai.grammar_tip.trim()) {
-          tipBox.innerHTML = `<div class="bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2 max-w-[82%] text-xs text-rose-100"><span class="font-bold text-rose-300">✨ คำแนะนำ:</span> ${ai.grammar_tip}</div>`;
+        const tipStr = (ai.grammar_tip || '').trim();
+        if (tipStr) {
+          tipBox.innerHTML = `<div class="bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2 max-w-[82%] text-xs text-rose-100"><span class="font-bold text-rose-300">✨ คำแนะนำ:</span> ${tipStr}</div>`;
         } else {
           tipBox.innerHTML = `<div class="text-[11px] text-emerald-300 pr-1">✓ สื่อสารได้ดีมากค่ะ +10 XP</div>`;
         }
+
+        if (!savedChats[currentTopic]) savedChats[currentTopic] = [];
+        savedChats[currentTopic].push({ role: 'user', text, tip: tipStr });
+        saveChats();
 
         if (ai.next_hint_en) {
           currentHint = ai.next_hint_en;
@@ -547,11 +634,9 @@ Respond strictly in valid JSON with these exact keys:
         addTeacherMessage(ai.reply_en, ai.reply_th || '', true);
       } catch (err) {
         removeThinkingBubble();
-        addTeacherMessage(
-          "Connection error. Please check the Thai message below.",
-          "เชื่อมต่อไม่สำเร็จ: " + err.message,
-          false
-        );
+        renderTeacherBubble("Connection error. Please try again.", "เชื่อมต่อไม่สำเร็จ: " + err.message);
+      } finally {
+        isBusy = false;
       }
     }
 
@@ -590,7 +675,7 @@ Respond strictly in valid JSON with these exact keys:
         document.getElementById('liveText').textContent = (finalTranscript + interim).trim() || 'กำลังฟัง...';
       };
 
-      rec.onerror = (event) => {
+      rec.onerror = () => {
         stopMicUI();
         document.getElementById('micStatus').textContent = 'ลองแตะปุ่มไมค์เพื่อพูดใหม่อีกครั้งนะคะ';
         document.getElementById('keyboardRow').classList.remove('hidden');
@@ -613,6 +698,7 @@ Respond strictly in valid JSON with these exact keys:
     }
 
     function toggleMic() {
+      if (isBusy) return;
       if (!recognition) recognition = initSpeechRecognition();
       if (!recognition) {
         document.getElementById('micStatus').textContent = 'เบราว์เซอร์นี้ไม่รองรับไมค์ ใช้แป้นพิมพ์ด้านล่างแทนได้ค่ะ';
@@ -683,14 +769,15 @@ Respond strictly in valid JSON with these exact keys:
     }
 
     function resetAllData() {
-      if (confirm('ต้องการรีเซ็ตคะแนนและคำศัพท์ทั้งหมดใช่ไหมคะ?')) {
+      if (confirm('ต้องการรีเซ็ตคะแนน คำศัพท์ และประวัติแชททั้งหมดใช่ไหมคะ?')) {
         localStorage.removeItem('thidatalk_ai_v3');
+        localStorage.removeItem('thidatalk_chats_v6');
         location.reload();
       }
     }
 
     updateStatsUI();
-    selectTopic('daily');
+    selectTopic(currentTopic, false);
   </script>
 </body>
 </html>
