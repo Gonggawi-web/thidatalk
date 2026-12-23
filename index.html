@@ -79,7 +79,7 @@
     </div>
   </header>
 
-  <!-- API Key Warning Banner (if missing) -->
+  <!-- API Key Warning Banner -->
   <div id="apiWarning" class="hidden px-4 py-2 bg-amber-500/15 border-b border-amber-400/30 flex items-center justify-between gap-2 text-xs text-amber-200 shrink-0">
     <span>⚠️ ยังไม่ได้ใส่ Gemini API Key (คลิก ⚙️ เพื่อเปิดโหมด AI ฉลาดจริง)</span>
     <button onclick="openSettings()" class="underline font-bold shrink-0">ใส่ Key</button>
@@ -110,7 +110,6 @@
 
   <!-- MAIN: CHAT VIEW -->
   <main id="view-chat" class="flex-1 flex flex-col overflow-hidden">
-    <!-- Topics -->
     <div class="px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar shrink-0 border-b border-white/5">
       <button onclick="selectTopic('daily')" id="topic-daily" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 transition">
         ☕ คุยทั่วไป
@@ -123,10 +122,8 @@
       </button>
     </div>
 
-    <!-- Messages -->
     <div id="chatArea" class="flex-1 overflow-y-auto px-4 py-3 space-y-3"></div>
 
-    <!-- Live Transcript Preview -->
     <div id="liveBanner" class="hidden mx-4 mb-2 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-400/30 text-xs text-rose-100 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0"></span>
@@ -135,7 +132,6 @@
       <span class="text-[10px] text-rose-200 shrink-0">แตะเพื่อส่ง</span>
     </div>
 
-    <!-- Voice Controls Bottom Bar -->
     <div class="glass px-4 pt-3 pb-4 shrink-0 border-t border-white/10">
       <div class="flex items-center justify-between gap-2 mb-3">
         <button onclick="toggleHint()" class="px-3 py-1.5 rounded-full text-[11px] font-medium bg-slate-800/90 text-amber-300 border border-amber-400/25 active:scale-95 transition">
@@ -151,7 +147,6 @@
         </div>
       </div>
 
-      <!-- Hint Box -->
       <div id="hintBox" class="hidden mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-400/25 text-xs">
         <div class="flex items-center justify-between mb-1">
           <span class="text-amber-300 font-semibold">ลองพูดประโยคนี้ดูค่ะ:</span>
@@ -161,7 +156,6 @@
         <p id="hintThai" class="text-slate-300 text-[11px] mt-0.5"></p>
       </div>
 
-      <!-- Main Mic & Controls -->
       <div class="flex items-center justify-center gap-5">
         <button onclick="toggleKeyboard()" class="w-11 h-11 rounded-full bg-slate-800/90 border border-white/10 flex items-center justify-center text-lg active:scale-95 transition" title="พิมพ์ข้อความ">
           ⌨️
@@ -180,7 +174,6 @@
         แตะปุ่มไมค์สีทองเพื่อพูดภาษาอังกฤษ
       </p>
 
-      <!-- Keyboard Input Drawer -->
       <div id="keyboardRow" class="hidden mt-3 flex gap-2">
         <input id="textInput" type="text" placeholder="พิมพ์ภาษาอังกฤษหรือไทยที่นี่..."
           class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400"
@@ -226,7 +219,7 @@
     </button>
   </section>
 
-  <!-- SETTINGS MODAL (API KEY) -->
+  <!-- SETTINGS MODAL -->
   <div id="settingsModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="glass w-full max-w-md rounded-2xl p-5 space-y-4 border border-white/15">
       <div class="flex items-center justify-between">
@@ -501,24 +494,37 @@ Respond strictly in valid JSON with these exact keys:
         { role: "user", parts: [{ text: userText }] }
       ];
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
-        })
-      });
+      const models = [
+        'gemini-2.5-flash',
+        'gemini-1.5-flash-latest',
+        'gemini-1.5-flash',
+        'gemini-2.0-flash'
+      ];
 
-      if (!res.ok) {
-        throw new Error('HTTP ' + res.status);
+      let lastErr = null;
+      for (const model of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+            return JSON.parse(raw);
+          }
+          lastErr = 'HTTP ' + res.status + ' (' + model + ')';
+        } catch (e) {
+          lastErr = e.message;
+        }
       }
-
-      const data = await res.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      return JSON.parse(raw);
+      throw new Error(lastErr || 'Cannot connect');
     }
 
     async function handleUserMessage(text) {
