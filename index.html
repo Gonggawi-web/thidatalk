@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ThidaTalk - ครูสอนภาษาอังกฤษส่วนตัว (Voice-First)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+      background: radial-gradient(circle at top right, #231942 0%, #0f172a 45%, #090d16 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+      margin: 0;
+    }
+    .glass {
+      background: rgba(30, 41, 59, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .mic-btn-idle {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 45%, #7c3aed 100%);
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.42), 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .mic-btn-active {
+      background: linear-gradient(135deg, #ef4444 0%, #ec4899 100%);
+      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+      animation: pulse-ring 1.3s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); transform: scale(1); }
+      70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); transform: scale(1.06); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); transform: scale(1); }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .perspective { perspective: 1000px; }
+    .flip-inner {
+      transition: transform 0.55s;
+      transform-style: preserve-3d;
+      position: relative;
+    }
+    .flipped .flip-inner { transform: rotateY(180deg); }
+    .flip-front, .flip-back {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back { transform: rotateY(180deg); position: absolute; inset: 0; }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] overflow-hidden">
+
+  <!-- Header -->
+  <header class="glass px-4 py-3 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-purple-600 flex items-center justify-center shadow-lg text-lg font-bold">
+        🎙️
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-bold text-base leading-none tracking-tight text-white">ThidaTalk</h1>
+          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">VOICE</span>
+        </div>
+        <p class="text-[11px] text-slate-300 mt-0.5">ครูธิดา · กดปุ่มพูดโต้ตอบทันที</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/25 text-amber-300 text-xs font-semibold">
+        <span>🔥</span><span id="streakCount">1</span>
+      </div>
+      <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-xs font-semibold">
+        <span>⭐</span><span id="xpCount">0</span><span>XP</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Progress Bar & Tabs -->
+  <div class="px-4 pt-2.5 pb-2 shrink-0 bg-slate-950/35 border-b border-white/5">
+    <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1">
+      <span>เป้าหมายวันนี้</span>
+      <span id="dailyProgressText" class="text-amber-300 font-semibold">0/5 ประโยค</span>
+    </div>
+    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-3">
+      <div id="dailyProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-purple-500 transition-all duration-300" style="width: 0%"></div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-1.5 bg-slate-900/70 p-1 rounded-xl border border-white/5">
+      <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-slate-950 shadow">
+        🎙️ สนทนาเสียง
+      </button>
+      <button onclick="switchTab('cards')" id="tab-cards" class="tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+        🗂️ คำศัพท์ (<span id="cardBadge">0</span>)
+      </button>
+      <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+        📈 ความคืบหน้า
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN: CHAT VIEW -->
+  <main id="view-chat" class="flex-1 flex flex-col overflow-hidden">
+    <!-- Topics -->
+    <div class="px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar shrink-0 border-b border-white/5">
+      <button onclick="selectTopic('daily')" id="topic-daily" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 transition">
+        ☕ ทักทาย & ชีวิตประจำวัน
+      </button>
+      <button onclick="selectTopic('driver')" id="topic-driver" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition">
+        🚗 ผู้โดยสารต่างชาติ
+      </button>
+      <button onclick="selectTopic('music')" id="topic-music" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition">
+        🎵 ดนตรี & Gonggawi Studio
+      </button>
+    </div>
+
+    <!-- Messages -->
+    <div id="chatArea" class="flex-1 overflow-y-auto px-4 py-3 space-y-3"></div>
+
+    <!-- Live Transcript Preview -->
+    <div id="liveBanner" class="hidden mx-4 mb-2 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-400/30 text-xs text-rose-100 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0"></span>
+        <span id="liveText" class="truncate italic">กำลังฟังเสียงเจ้านาย...</span>
+      </div>
+      <span class="text-[10px] text-rose-200 shrink-0">แตะเพื่อส่ง</span>
+    </div>
+
+    <!-- Voice Controls Bottom Bar -->
+    <div class="glass px-4 pt-3 pb-4 shrink-0 border-t border-white/10">
+      <!-- Utility Row -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <button onclick="toggleHint()" class="px-3 py-1.5 rounded-full text-[11px] font-medium bg-slate-800/90 text-amber-300 border border-amber-400/25 active:scale-95 transition">
+          💡 พูดไม่ออก? ดูคำใบ้
+        </button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleAutoSpeak()" id="autoSpeakBtn" class="px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            🔊 อ่านอัตโนมัติ: เปิด
+          </button>
+          <button onclick="toggleSpeed()" id="speedBtn" class="px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-200 border border-white/10">
+            🐢 1.0x
+          </button>
+        </div>
+      </div>
+
+      <!-- Hint Box -->
+      <div id="hintBox" class="hidden mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-400/25 text-xs">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-amber-300 font-semibold">ลองพูดประโยคนี้ดูค่ะ:</span>
+          <button onclick="speakCurrentHint()" class="text-amber-300 underline text-[11px]">🔊 ฟังตัวอย่าง</button>
+        </div>
+        <p id="hintText" class="text-white font-medium"></p>
+        <p id="hintThai" class="text-slate-300 text-[11px] mt-0.5"></p>
+      </div>
+
+      <!-- Main Mic & Keyboard Fallback -->
+      <div class="flex items-center justify-center gap-5">
+        <button onclick="toggleKeyboard()" class="w-11 h-11 rounded-full bg-slate-800/90 border border-white/10 flex items-center justify-center text-lg active:scale-95 transition" title="พิมพ์ข้อความ">
+          ⌨️
+        </button>
+
+        <button id="micButton" onclick="toggleMic()" class="mic-btn-idle w-16 h-16 rounded-full flex items-center justify-center text-2xl text-white transition-all active:scale-95">
+          🎙️
+        </button>
+
+        <button onclick="replayLastTeacher()" class="w-11 h-11 rounded-full bg-slate-800/90 border border-white/10 flex items-center justify-center text-lg active:scale-95 transition" title="ฟังครูธิดาซ้ำ">
+          🔁
+        </button>
+      </div>
+
+      <p id="micStatus" class="text-center text-[11px] text-slate-300 mt-2">
+        แตะปุ่มไมค์สีทองเพื่อพูดภาษาอังกฤษ
+      </p>
+
+      <!-- Keyboard Input Drawer -->
+      <div id="keyboardRow" class="hidden mt-3 flex gap-2">
+        <input id="textInput" type="text" placeholder="พิมพ์ภาษาอังกฤษที่นี่..."
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400"
+          onkeydown="if(event.key==='Enter') sendTypedMessage()" />
+        <button onclick="sendTypedMessage()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm active:scale-95 transition">
+          ส่ง
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- CARDS VIEW -->
+  <section id="view-cards" class="hidden flex-1 overflow-y-auto px-4 py-4 space-y-4">
+    <div class="glass p-4 rounded-2xl">
+      <h2 class="text-sm font-bold text-amber-300 mb-2">➕ เพิ่มคำศัพท์ / ประโยคใหม่</h2>
+      <div class="space-y-2">
+        <input id="newCardEn" type="text" placeholder="ภาษาอังกฤษ เช่น Keep up the good work"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-400" />
+        <input id="newCardTh" type="text" placeholder="คำแปลภาษาไทย เช่น ทำต่อไปนะ ดีมากเลย"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-400" />
+        <button onclick="addCustomCard()" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm active:scale-95 transition">
+          บันทึกเข้า Flashcards
+        </button>
+      </div>
+    </div>
+    <div id="cardsList" class="grid grid-cols-1 gap-3 pb-6"></div>
+  </section>
+
+  <!-- STATS VIEW -->
+  <section id="view-stats" class="hidden flex-1 overflow-y-auto px-4 py-4 space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <div class="glass p-4 rounded-2xl text-center">
+        <p class="text-xs text-slate-300">คะแนนสะสม</p>
+        <p id="statXp" class="text-2xl font-bold text-amber-300 mt-1">0 XP</p>
+      </div>
+      <div class="glass p-4 rounded-2xl text-center">
+        <p class="text-xs text-slate-300">พูดไปแล้วทั้งหมด</p>
+        <p id="statMessages" class="text-2xl font-bold text-indigo-300 mt-1">0 ประโยค</p>
+      </div>
+    </div>
+    <div class="glass p-4 rounded-2xl space-y-2">
+      <h3 class="text-sm font-bold text-white">💡 เคล็ดลับฝึกพูดกับ ThidaTalk</h3>
+      <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4">
+        <li>กดปุ่ม <strong class="text-amber-300">ไมโครโฟนสีทอง</strong> เพื่อพูดภาษาอังกฤษ แล้วฟังครูธิดาตอบกลับอัตโนมัติ</li>
+        <li>หากยังไม่มั่นใจ กด <strong class="text-amber-300">คำใบ้</strong> เพื่อดูประโยคตัวอย่างและกดฟังเสียงก่อนพูดตามได้</li>
+        <li>กด <strong class="text-emerald-300">บันทึกศัพท์</strong> จากกล่องแชทมาเก็บไว้ทบทวนเป็น Flashcards พลิก 3 มิติ</li>
+      </ul>
+    </div>
+    <button onclick="resetAllData()" class="w-full py-2.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-300 text-xs font-semibold">
+      รีเซ็ตข้อมูลทั้งหมด
+    </button>
+  </section>
+
+  <script>
+    const TOPICS = {
+      daily: {
+        name: 'ทักทาย & ชีวิตประจำวัน',
+        intro: "Hello! I'm Thida, your English speaking partner. How is your day going?",
+        introTh: "สวัสดีค่ะ! ธิดาเป็นคู่ซ้อมภาษาอังกฤษของคุณ วันนี้เป็นอย่างไรบ้างคะ?",
+        hint: "My day is going well, thank you. How about you?",
+        hintTh: "วันนี้ของฉันดีมากครับ ขอบคุณนะ แล้วคุณล่ะเป็นไงบ้าง?",
+        replies: [
+          { en: "I'm doing great! What did you do today?", th: "ธิดาสบายดีค่ะ วันนี้เจ้านายทำอะไรมาบ้างคะ?", hint: "I drove around the city and listened to music.", hintTh: "ฉันขับรถรอบเมืองแล้วก็ฟังเพลงครับ" },
+          { en: "That sounds nice! Do you like coffee or tea in the morning?", th: "ฟังดูดีจังเลยค่ะ ตอนเช้าชอบดื่มกาแฟหรือชาคะ?", hint: "I usually drink iced coffee in the morning.", hintTh: "ปกติตอนเช้าฉันดื่มกาแฟเย็นครับ" },
+          { en: "Awesome! What are your plans for tonight?", th: "เยี่ยมเลยค่ะ คืนนี้มีแพลนทำอะไรบ้างคะ?", hint: "I want to relax and practice English with you.", hintTh: "ฉันอยากพักผ่อนแล้วก็ฝึกภาษาอังกฤษกับคุณครับ" }
+        ]
+      },
+      driver: {
+        name: 'ผู้โดยสารต่างชาติ',
+        intro: "Hi! Could you take me to the airport, please? How long will it take?",
+        introTh: "สวัสดีครับ รบกวนไปส่งที่สนามบินหน่อยได้ไหมครับ ใช้เวลานานแค่ไหน?",
+        hint: "Sure! It will take about 30 minutes depending on traffic.",
+        hintTh: "ได้ครับ ใช้เวลาประมาณ 30 นาทีขึ้นอยู่กับสภาพการจราจรครับ",
+        replies: [
+          { en: "Thank you. Do you mind if we take the expressway?", th: "ขอบคุณครับ ถ้าขึ้นทางด่วนจะสะดวกไหมครับ?", hint: "Not at all! The expressway is faster. Is it okay if you pay the toll?", hintTh: "ได้เลยครับ ทางด่วนเร็วกว่า รบกวนผู้โดยสารจ่ายค่าทางด่วนได้ไหมครับ?" },
+          { en: "Sure, no problem. How much is the toll fee?", th: "ได้เลยครับ ไม่มีปัญหา ค่าทางด่วนเท่าไหร่ครับ?", hint: "It is 50 baht. Thank you very much!", hintTh: "50 บาทครับ ขอบคุณมากครับ!" },
+          { en: "Great! Please let me know when we arrive.", th: "เยี่ยมเลยครับ ถึงแล้วบอกผมด้วยนะครับ", hint: "We have arrived at the airport. Have a safe flight!", hintTh: "เราถึงสนามบินแล้วครับ เดินทางปลอดภัยนะครับ!" }
+        ]
+      },
+      music: {
+        name: 'ดนตรี & Gonggawi Studio',
+        intro: "Welcome to Gonggawi Studio! What kind of music are you working on today?",
+        introTh: "ยินดีต้อนรับสู่ Gonggawi Studio ค่ะ วันนี้กำลังทำเพลงแนวไหนอยู่คะ?",
+        hint: "I'm working on a piano pop ballad with warm vocals.",
+        hintTh: "ฉันกำลังทำเพลงป๊อปบัลลาดเปียโนที่เสียงร้องอบอุ่นครับ",
+        replies: [
+          { en: "Ooh, I love piano ballads! Did you write the lyrics yourself?", th: "โอ้โห ชอบเพลงบัลลาดเปียโนมากเลยค่ะ เจ้านายแต่งเนื้อร้องเองไหมคะ?", hint: "Yes, I wrote both the Thai and English versions.", hintTh: "ใช่ครับ ฉันแต่งเองทั้งเวอร์ชันภาษาไทยและอังกฤษเลย" },
+          { en: "That's amazing! Which software do you use for mixing and tuning vocals?", th: "สุดยอดเลยค่ะ ใช้โปรแกรมไหนในการมิกซ์และจูนเสียงร้องคะ?", hint: "I use Cubase 13 and VariAudio to fine-tune every note.", hintTh: "ฉันใช้ Cubase 13 และ VariAudio เพื่อจูนเสียงทีละโน้ตครับ" },
+          { en: "Your songs must sound incredible! Where can I listen to them?", th: "เพลงของเจ้านายต้องเพราะมากแน่ๆ เลยค่ะ ฟังได้ที่ไหนคะ?", hint: "You can listen to them on YouTube under Gonggawi Studio.", hintTh: "ฟังได้ที่ช่อง YouTube ชื่อ Gonggawi Studio ครับ" }
+        ]
+      }
+    };
+
+    const GRAMMAR_TIPS = [
+      { test: /\bi is\b/i, fix: "เปลี่ยน 'I is' เป็น 'I am'", tip: "ประธาน I ใช้คู่กับ am เสมอค่ะ" },
+      { test: /\bhe go\b/i, fix: "เปลี่ยน 'he go' เป็น 'he goes'", tip: "ประธานเอกพจน์ (he/she/it) กริยาต้องเติม s/es" },
+      { test: /\bshe go\b/i, fix: "เปลี่ยน 'she go' เป็น 'she goes'", tip: "ประธานเอกพจน์ (he/she/it) กริยาต้องเติม s/es" },
+      { test: /\bi am agree\b/i, fix: "ใช้ 'I agree' ได้เลย ไม่ต้องมี am", tip: "agree เป็นกริยาอยู่แล้วค่ะ" },
+      { test: /\bvery like\b/i, fix: "เปลี่ยน 'very like' เป็น 'really like'", tip: "ใช้ really ขยายกริยาอย่าง like ค่ะ" }
+    ];
+
+    let state = JSON.parse(localStorage.getItem('thidatalk_state_v2') || 'null') || {
+      xp: 0,
+      streak: 1,
+      dailyCount: 0,
+      totalMessages: 0,
+      cards: [
+        { en: "How is your day going?", th: "วันนี้เป็นอย่างไรบ้าง?" },
+        { en: "Have a safe flight!", th: "เดินทางโดยสวัสดิภาพนะ!" }
+      ]
+    };
+
+    let currentTopic = 'daily';
+    let replyIndex = 0;
+    let currentHint = TOPICS.daily.hint;
+    let currentHintTh = TOPICS.daily.hintTh;
+    let lastTeacherText = TOPICS.daily.intro;
+    let autoSpeak = true;
+    let speechRate = 1.0;
+
+    let recognition = null;
+    let isListening = false;
+    let finalTranscript = '';
+
+    function saveState() {
+      localStorage.setItem('thidatalk_state_v2', JSON.stringify(state));
+      updateStatsUI();
+    }
+
+    function updateStatsUI() {
+      document.getElementById('xpCount').textContent = state.xp;
+      document.getElementById('streakCount').textContent = state.streak;
+      document.getElementById('statXp').textContent = state.xp + ' XP';
+      document.getElementById('statMessages').textContent = state.totalMessages + ' ประโยค';
+      document.getElementById('cardBadge').textContent = state.cards.length;
+      const pct = Math.min(100, (state.dailyCount / 5) * 100);
+      document.getElementById('dailyProgressBar').style.width = pct + '%';
+      document.getElementById('dailyProgressText').textContent = state.dailyCount + '/5 ประโยค';
+    }
+
+    function switchTab(tab) {
+      ['chat', 'cards', 'stats'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          btn.classList.add('bg-amber-500', 'text-slate-950', 'shadow');
+          btn.classList.remove('text-slate-300');
+        } else {
+          btn.classList.remove('bg-amber-500', 'text-slate-950', 'shadow');
+          btn.classList.add('text-slate-300');
+        }
+      });
+      if (tab === 'cards') renderCards();
+    }
+
+    function selectTopic(topicKey) {
+      currentTopic = topicKey;
+      replyIndex = 0;
+      document.querySelectorAll('.topic-btn').forEach(btn => {
+        btn.className = 'topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition';
+      });
+      const activeBtn = document.getElementById('topic-' + topicKey);
+      if (activeBtn) {
+        activeBtn.className = 'topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 transition';
+      }
+      const topic = TOPICS[topicKey];
+      currentHint = topic.hint;
+      currentHintTh = topic.hintTh;
+      updateHintBox();
+      document.getElementById('chatArea').innerHTML = '';
+      addTeacherMessage(topic.intro, topic.introTh, false);
+      lastTeacherText = topic.intro;
+    }
+
+    function updateHintBox() {
+      document.getElementById('hintText').textContent = currentHint;
+      document.getElementById('hintThai').textContent = currentHintTh;
+    }
+
+    function toggleHint() {
+      document.getElementById('hintBox').classList.toggle('hidden');
+    }
+
+    function toggleKeyboard() {
+      const row = document.getElementById('keyboardRow');
+      row.classList.toggle('hidden');
+      if (!row.classList.contains('hidden')) {
+        document.getElementById('textInput').focus();
+      }
+    }
+
+    function toggleAutoSpeak() {
+      autoSpeak = !autoSpeak;
+      const btn = document.getElementById('autoSpeakBtn');
+      btn.textContent = autoSpeak ? '🔊 อ่านอัตโนมัติ: เปิด' : '🔇 อ่านอัตโนมัติ: ปิด';
+      btn.className = autoSpeak
+        ? 'px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+        : 'px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-400 border border-white/10';
+    }
+
+    function toggleSpeed() {
+      speechRate = speechRate === 1.0 ? 0.75 : 1.0;
+      document.getElementById('speedBtn').textContent = speechRate === 1.0 ? '🐢 1.0x' : '🐢 0.75x';
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = speechRate;
+      const voices = window.speechSynthesis.getVoices();
+      const enVoice = voices.find(v => v.lang.startsWith('en-US')) || voices.find(v => v.lang.startsWith('en'));
+      if (enVoice) utter.voice = enVoice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakCurrentHint() {
+      speakText(currentHint);
+    }
+
+    function replayLastTeacher() {
+      speakText(lastTeacherText);
+    }
+
+    function addTeacherMessage(en, th, shouldSpeak) {
+      const chat = document.getElementById('chatArea');
+      const wrap = document.createElement('div');
+      wrap.className = 'flex items-start gap-2.5';
+      const safeEn = en.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      const safeTh = th.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      wrap.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-purple-500 flex items-center justify-center text-xs shrink-0 shadow">
+          ธิดา
+        </div>
+        <div class="glass rounded-2xl rounded-tl-sm px-3.5 py-2.5 max-w-[82%] space-y-1.5">
+          <p class="text-sm text-white leading-relaxed">${en}</p>
+          <p class="text-xs text-slate-300">${th}</p>
+          <div class="flex items-center gap-3 pt-1">
+            <button onclick="speakText('${safeEn}')" class="text-[11px] text-amber-300 hover:underline flex items-center gap-1">
+              🔊 ฟังเสียง
+            </button>
+            <button onclick="saveCardFromChat('${safeEn}', '${safeTh}')" class="text-[11px] text-emerald-300 hover:underline flex items-center gap-1">
+              ➕ เก็บคำศัพท์
+            </button>
+          </div>
+        </div>
+      `;
+      chat.appendChild(wrap);
+      chat.scrollTop = chat.scrollHeight;
+      lastTeacherText = en;
+      if (shouldSpeak && autoSpeak) speakText(en);
+    }
+
+    function checkGrammar(text) {
+      for (const rule of GRAMMAR_TIPS) {
+        if (rule.test.test(text)) return rule;
+      }
+      return null;
+    }
+
+    function addUserMessage(text) {
+      const chat = document.getElementById('chatArea');
+      const tip = checkGrammar(text);
+      const wrap = document.createElement('div');
+      wrap.className = 'flex flex-col items-end gap-1.5';
+      wrap.innerHTML = `
+        <div class="bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 rounded-2xl rounded-tr-sm px-3.5 py-2.5 max-w-[82%] font-medium text-sm shadow">
+          ${text}
+        </div>
+        ${tip ? `
+          <div class="bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2 max-w-[82%] text-xs text-rose-100">
+            <span class="font-bold text-rose-300">✨ คำแนะนำ:</span> ${tip.fix}<br/>
+            <span class="text-[11px] text-rose-200">${tip.tip}</span>
+          </div>
+        ` : `
+          <div class="text-[11px] text-emerald-300 pr-1">✓ ประโยคธรรมชาติมากเลยค่ะ +10 XP</div>
+        `}
+      `;
+      chat.appendChild(wrap);
+      chat.scrollTop = chat.scrollHeight;
+
+      state.xp += 10;
+      state.dailyCount += 1;
+      state.totalMessages += 1;
+      saveState();
+
+      const topic = TOPICS[currentTopic];
+      const next = topic.replies[replyIndex % topic.replies.length];
+      replyIndex += 1;
+      currentHint = next.hint;
+      currentHintTh = next.hintTh;
+      updateHintBox();
+
+      setTimeout(() => {
+        addTeacherMessage(next.en, next.th, true);
+      }, 650);
+    }
+
+    function sendTypedMessage() {
+      const input = document.getElementById('textInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      addUserMessage(val);
+    }
+
+    function initSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return null;
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      rec.onstart = () => {
+        isListening = true;
+        finalTranscript = '';
+        document.getElementById('micButton').className = 'mic-btn-active w-16 h-16 rounded-full flex items-center justify-center text-2xl text-white transition-all';
+        document.getElementById('micStatus').textContent = 'กำลังฟัง... พูดภาษาอังกฤษได้เลยค่ะ';
+        document.getElementById('liveBanner').classList.remove('hidden');
+        document.getElementById('liveText').textContent = 'กำลังฟังเสียงเจ้านาย...';
+      };
+
+      rec.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+          } else {
+            interim += transcript;
+          }
+        }
+        document.getElementById('liveText').textContent = (finalTranscript + interim).trim() || 'กำลังฟัง...';
+      };
+
+      rec.onerror = (event) => {
+        stopMicUI();
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          document.getElementById('micStatus').textContent = '⚠️ กรุณากดอนุญาต (Allow) การใช้ไมโครโฟนใน Safari';
+        } else {
+          document.getElementById('micStatus').textContent = 'ลองแตะปุ่มไมค์เพื่อพูดใหม่อีกครั้งนะคะ';
+        }
+        document.getElementById('keyboardRow').classList.remove('hidden');
+      };
+
+      rec.onend = () => {
+        const spoken = finalTranscript.trim();
+        stopMicUI();
+        if (spoken) {
+          addUserMessage(spoken);
+        }
+      };
+
+      return rec;
+    }
+
+    function stopMicUI() {
+      isListening = false;
+      document.getElementById('micButton').className = 'mic-btn-idle w-16 h-16 rounded-full flex items-center justify-center text-2xl text-white transition-all active:scale-95';
+      document.getElementById('micStatus').textContent = 'แตะปุ่มไมค์สีทองเพื่อพูดภาษาอังกฤษ';
+      document.getElementById('liveBanner').classList.add('hidden');
+    }
+
+    function toggleMic() {
+      if (!recognition) recognition = initSpeechRecognition();
+      if (!recognition) {
+        document.getElementById('micStatus').textContent = 'เบราว์เซอร์นี้ไม่รองรับไมค์โดยตรง ใช้แป้นพิมพ์ด้านล่างแทนได้ค่ะ';
+        document.getElementById('keyboardRow').classList.remove('hidden');
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+      } else {
+        try {
+          recognition.start();
+        } catch (err) {
+          stopMicUI();
+        }
+      }
+    }
+
+    function saveCardFromChat(en, th) {
+      if (!state.cards.some(c => c.en.toLowerCase() === en.toLowerCase())) {
+        state.cards.unshift({ en, th });
+        saveState();
+        alert('บันทึก "' + en + '" เข้าคลังคำศัพท์แล้วค่ะ!');
+      } else {
+        alert('มีคำนี้อยู่ในคลังคำศัพท์แล้วค่ะ');
+      }
+    }
+
+    function addCustomCard() {
+      const en = document.getElementById('newCardEn').value.trim();
+      const th = document.getElementById('newCardTh').value.trim();
+      if (!en || !th) return;
+      state.cards.unshift({ en, th });
+      document.getElementById('newCardEn').value = '';
+      document.getElementById('newCardTh').value = '';
+      saveState();
+      renderCards();
+    }
+
+    function deleteCard(idx) {
+      state.cards.splice(idx, 1);
+      saveState();
+      renderCards();
+    }
+
+    function renderCards() {
+      const list = document.getElementById('cardsList');
+      list.innerHTML = '';
+      state.cards.forEach((card, idx) => {
+        const el = document.createElement('div');
+        el.className = 'perspective cursor-pointer h-28';
+        el.onclick = function() { this.classList.toggle('flipped'); };
+        const safeEn = card.en.replace(/'/g, "\\'");
+        el.innerHTML = `
+          <div class="flip-inner w-full h-full">
+            <div class="flip-front glass w-full h-full rounded-2xl p-4 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-white text-sm">${card.en}</p>
+                <button onclick="event.stopPropagation(); speakText('${safeEn}')" class="text-amber-300 text-base">🔊</button>
+              </div>
+              <p class="text-[11px] text-slate-400">แตะเพื่อพลิกดูคำแปล</p>
+            </div>
+            <div class="flip-back bg-gradient-to-br from-amber-500/25 to-purple-500/25 border border-amber-400/30 w-full h-full rounded-2xl p-4 flex flex-col justify-between">
+              <p class="font-semibold text-amber-200 text-sm">${card.th}</p>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-slate-300">แตะเพื่อพลิกกลับ</span>
+                <button onclick="event.stopPropagation(); deleteCard(${idx})" class="text-[11px] text-rose-300 underline">ลบ</button>
+              </div>
+            </div>
+          </div>
+        `;
+        list.appendChild(el);
+      });
+    }
+
+    function resetAllData() {
+      if (confirm('ต้องการรีเซ็ตคะแนนและคำศัพท์ทั้งหมดใช่ไหมคะ?')) {
+        localStorage.removeItem('thidatalk_state_v2');
+        location.reload();
+      }
+    }
+
+    updateStatsUI();
+    selectTopic('daily');
+  </script>
+</body>
+</html>
