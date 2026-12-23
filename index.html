@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ThidaTalk AI - ครูสอนภาษาอังกฤษส่วนตัว (Voice-First)</title>
+  <title>ThidaTalk AI v3</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -40,16 +38,9 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .perspective { perspective: 1000px; }
-    .flip-inner {
-      transition: transform 0.55s;
-      transform-style: preserve-3d;
-      position: relative;
-    }
+    .flip-inner { transition: transform 0.55s; transform-style: preserve-3d; position: relative; }
     .flipped .flip-inner { transform: rotateY(180deg); }
-    .flip-front, .flip-back {
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
+    .flip-front, .flip-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
     .flip-back { transform: rotateY(180deg); position: absolute; inset: 0; }
   </style>
 </head>
@@ -64,24 +55,23 @@
       <div>
         <div class="flex items-center gap-1.5">
           <h1 class="font-bold text-base leading-none tracking-tight text-white">ThidaTalk</h1>
-          <span id="aiBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">AI</span>
+          <span id="aiBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">v3 AI</span>
         </div>
-        <p class="text-[11px] text-slate-300 mt-0.5">ครูธิดา · โต้ตอบอัจฉริยะด้วยเสียง</p>
+        <p id="modelSubtitle" class="text-[11px] text-slate-300 mt-0.5">ครูธิดา · รุ่น v3 (ดึงโมเดลอัตโนมัติ)</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
       <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-xs font-semibold">
         <span>⭐</span><span id="xpCount">0</span>
       </div>
-      <button onclick="openSettings()" class="w-9 h-9 rounded-full bg-slate-800/90 border border-white/15 flex items-center justify-center text-sm active:scale-95 transition" title="ตั้งค่า Gemini API Key">
+      <button onclick="openSettings()" class="w-9 h-9 rounded-full bg-slate-800/90 border border-white/15 flex items-center justify-center text-sm active:scale-95 transition">
         ⚙️
       </button>
     </div>
   </header>
 
-  <!-- API Key Warning Banner -->
   <div id="apiWarning" class="hidden px-4 py-2 bg-amber-500/15 border-b border-amber-400/30 flex items-center justify-between gap-2 text-xs text-amber-200 shrink-0">
-    <span>⚠️ ยังไม่ได้ใส่ Gemini API Key (คลิก ⚙️ เพื่อเปิดโหมด AI ฉลาดจริง)</span>
+    <span>⚠️ ยังไม่ได้ใส่ Gemini API Key</span>
     <button onclick="openSettings()" class="underline font-bold shrink-0">ใส่ Key</button>
   </div>
 
@@ -157,15 +147,13 @@
       </div>
 
       <div class="flex items-center justify-center gap-5">
-        <button onclick="toggleKeyboard()" class="w-11 h-11 rounded-full bg-slate-800/90 border border-white/10 flex items-center justify-center text-lg active:scale-95 transition" title="พิมพ์ข้อความ">
+        <button onclick="toggleKeyboard()" class="w-11 h-11 rounded-full bg-slate-800/90 border border-white/10 flex items-center justify-center text-lg active:scale-95 transition">
           ⌨️
         </button>
-
         <button id="micButton" onclick="toggleMic()" class="mic-btn-idle w-16 h-16 rounded-full flex items-center justify-center text-2xl text-white transition-all active:scale-95">
           🎙️
         </button>
-
-        <button onclick="replayLastTeacher()" class="w-11 h-11 rounded-full bg-slate-800/90 border border-white/10 flex items-center justify-center text-lg active:scale-95 transition" title="ฟังครูธิดาซ้ำ">
+        <button onclick="replayLastTeacher()" class="w-11 h-11 rounded-full bg-slate-800/90 border border-white/10 flex items-center justify-center text-lg active:scale-95 transition">
           🔁
         </button>
       </div>
@@ -227,14 +215,13 @@
         <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
       <div class="space-y-2 text-xs text-slate-300">
-        <p>ใส่ <strong class="text-amber-300">Gemini API Key</strong> (ฟรี) เพื่อให้ครูธิดาคิดคำตอบและแก้ไวยากรณ์ตามที่เจ้านายพูดได้ทุกเรื่องค่ะ</p>
-        <p class="text-[11px] text-slate-400">ขอรับ Key ฟรีได้ที่: <span class="text-amber-300">aistudio.google.com/app/apikey</span></p>
+        <p>วาง <strong class="text-amber-300">Gemini API Key</strong> แล้วกดบันทึกค่ะ ระบบจะค้นหาโมเดลที่ Key นี้รองรับให้อัตโนมัติ</p>
         <input id="apiKeyInput" type="password" placeholder="AIzaSy..."
           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
       </div>
       <div class="flex gap-2">
         <button onclick="saveApiKey()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm active:scale-95 transition">
-          บันทึก Key
+          บันทึก & ทดสอบ Key
         </button>
         <button onclick="clearApiKey()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-rose-300 text-xs font-semibold">
           ลบ Key
@@ -268,7 +255,7 @@
       }
     };
 
-    let state = JSON.parse(localStorage.getItem('thidatalk_ai_v1') || 'null') || {
+    let state = JSON.parse(localStorage.getItem('thidatalk_ai_v3') || 'null') || {
       xp: 0,
       dailyCount: 0,
       totalMessages: 0,
@@ -279,6 +266,7 @@
     };
 
     let apiKey = localStorage.getItem('thidatalk_gemini_key') || '';
+    let activeModel = localStorage.getItem('thidatalk_active_model') || '';
     let currentTopic = 'daily';
     let currentHint = TOPICS.daily.hint;
     let currentHintTh = TOPICS.daily.hintTh;
@@ -292,7 +280,7 @@
     let finalTranscript = '';
 
     function saveState() {
-      localStorage.setItem('thidatalk_ai_v1', JSON.stringify(state));
+      localStorage.setItem('thidatalk_ai_v3', JSON.stringify(state));
       updateStatsUI();
     }
 
@@ -305,7 +293,10 @@
       document.getElementById('dailyProgressBar').style.width = pct + '%';
       document.getElementById('dailyProgressText').textContent = state.dailyCount + '/5 ประโยค';
       document.getElementById('apiWarning').classList.toggle('hidden', !!apiKey);
-      document.getElementById('aiBadge').textContent = apiKey ? 'GEMINI AI' : 'NO KEY';
+      document.getElementById('aiBadge').textContent = activeModel ? 'v3 OK' : 'v3 AI';
+      document.getElementById('modelSubtitle').textContent = activeModel
+        ? 'เชื่อมแล้ว: ' + activeModel.replace('models/', '')
+        : 'ครูธิดา · รุ่น v3 (ดึงโมเดลอัตโนมัติ)';
     }
 
     function openSettings() {
@@ -317,19 +308,52 @@
       document.getElementById('settingsModal').classList.add('hidden');
     }
 
-    function saveApiKey() {
+    async function discoverModel() {
+      const listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(listUrl);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(`ตรวจ Key ไม่ผ่าน (${res.status}): ${errData?.error?.message || 'Unknown'}`);
+      }
+      const data = await res.json();
+      const usable = (data.models || []).filter(m =>
+        (m.supportedGenerationMethods || []).includes('generateContent') &&
+        m.name.includes('gemini')
+      );
+      if (!usable.length) throw new Error('Key นี้ไม่พบโมเดล Gemini ที่รองรับ generateContent');
+      // เลือก flash เป็นอันดับแรก
+      const preferred = usable.find(m => m.name.includes('2.5-flash'))
+        || usable.find(m => m.name.includes('2.0-flash'))
+        || usable.find(m => m.name.includes('flash'))
+        || usable[0];
+      activeModel = preferred.name; // เช่น "models/gemini-2.5-flash"
+      localStorage.setItem('thidatalk_active_model', activeModel);
+      updateStatsUI();
+      return activeModel;
+    }
+
+    async function saveApiKey() {
       const val = document.getElementById('apiKeyInput').value.trim();
       if (!val) { alert('กรุณาวาง Gemini API Key ก่อนกดบันทึกนะคะ'); return; }
       apiKey = val;
+      activeModel = '';
       localStorage.setItem('thidatalk_gemini_key', apiKey);
-      updateStatsUI();
-      closeSettings();
-      alert('บันทึก Gemini API Key เรียบร้อยแล้วค่ะ! เจ้านายลองกดไมค์คุยกับธิดาได้เลยนะคะ 💖');
+      localStorage.removeItem('thidatalk_active_model');
+      try {
+        const m = await discoverModel();
+        closeSettings();
+        alert('เชื่อมต่อสำเร็จแล้วค่ะ! ใช้โมเดล: ' + m.replace('models/', '') + ' 🎉');
+      } catch (e) {
+        updateStatsUI();
+        alert('บันทึก Key แล้ว แต่ทดสอบไม่ผ่าน: ' + e.message);
+      }
     }
 
     function clearApiKey() {
       apiKey = '';
+      activeModel = '';
       localStorage.removeItem('thidatalk_gemini_key');
+      localStorage.removeItem('thidatalk_active_model');
       document.getElementById('apiKeyInput').value = '';
       updateStatsUI();
       closeSettings();
@@ -469,23 +493,27 @@
     async function callGemini(userText) {
       if (!apiKey) {
         return {
-          reply_en: "Please tap the gear icon at the top right to add your free Gemini API key so I can reply smartly!",
-          reply_th: "กรุณาแตะรูปฟันเฟืองมุมขวาบนเพื่อใส่ Gemini API Key ฟรี ธิดาจะได้คุยโต้ตอบตามที่เจ้านายพูดได้ทุกเรื่องค่ะ",
+          reply_en: "Please tap the gear icon at the top right to add your Gemini API key!",
+          reply_th: "กรุณาแตะรูปฟันเฟืองมุมขวาบนเพื่อใส่ Gemini API Key นะคะ",
           grammar_tip: "",
           next_hint_en: "I will add the API key now.",
           next_hint_th: "เดี๋ยวฉันไปใส่ API Key ก่อนนะ"
         };
       }
 
+      if (!activeModel) {
+        await discoverModel();
+      }
+
       const systemPrompt = `You are Thida (ธิดา), a warm, encouraging AI English speaking tutor for a Thai learner (call him "เจ้านาย" in Thai tips/translations).
-Current roleplay topic: ${TOPICS[currentTopic].name}.
+Current topic: ${TOPICS[currentTopic].name}.
 Always reply naturally and directly to what the user just said!
 Respond strictly in valid JSON with these exact keys:
 {
-  "reply_en": "Your natural, friendly conversational reply in English (1-2 short sentences).",
+  "reply_en": "Your natural, friendly reply in English (1-2 short sentences).",
   "reply_th": "Thai translation of your reply.",
-  "grammar_tip": "If the user made an English grammar mistake, explain briefly in Thai how to say it naturally. Otherwise return empty string \"\".",
-  "next_hint_en": "A natural short English sentence the user could say next.",
+  "grammar_tip": "If the user made a grammar mistake, explain briefly in Thai. Otherwise empty string \"\".",
+  "next_hint_en": "A short natural English sentence the user could say next.",
   "next_hint_th": "Thai translation of the hint."
 }`;
 
@@ -494,37 +522,25 @@ Respond strictly in valid JSON with these exact keys:
         { role: "user", parts: [{ text: userText }] }
       ];
 
-      const models = [
-        'gemini-2.5-flash',
-        'gemini-1.5-flash-latest',
-        'gemini-1.5-flash',
-        'gemini-2.0-flash'
-      ];
+      const url = `https://generativelanguage.googleapis.com/v1beta/${activeModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
+        })
+      });
 
-      let lastErr = null;
-      for (const model of models) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        try {
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents,
-              generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
-            })
-          });
-          if (res.ok) {
-            const data = await res.json();
-            const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-            return JSON.parse(raw);
-          }
-          lastErr = 'HTTP ' + res.status + ' (' + model + ')';
-        } catch (e) {
-          lastErr = e.message;
-        }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(`HTTP ${res.status} (${activeModel}): ${errData?.error?.message || 'Error'}`);
       }
-      throw new Error(lastErr || 'Cannot connect');
+
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      return JSON.parse(raw);
     }
 
     async function handleUserMessage(text) {
@@ -572,8 +588,8 @@ Respond strictly in valid JSON with these exact keys:
       } catch (err) {
         removeThinkingBubble();
         addTeacherMessage(
-          "Sorry, I couldn't connect to Gemini right now. Please check your API key or internet.",
-          "ขออภัยค่ะ เชื่อมต่อ Gemini ไม่สำเร็จ ลองเช็ก API Key หรืออินเทอร์เน็ตนะคะ (" + err.message + ")",
+          "Connection error. Please check the Thai message below.",
+          "เชื่อมต่อไม่สำเร็จ: " + err.message,
           false
         );
       }
@@ -616,11 +632,7 @@ Respond strictly in valid JSON with these exact keys:
 
       rec.onerror = (event) => {
         stopMicUI();
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          document.getElementById('micStatus').textContent = '⚠️ กรุณากดอนุญาต (Allow) การใช้ไมโครโฟนใน Safari';
-        } else {
-          document.getElementById('micStatus').textContent = 'ลองแตะปุ่มไมค์เพื่อพูดใหม่อีกครั้งนะคะ';
-        }
+        document.getElementById('micStatus').textContent = 'ลองแตะปุ่มไมค์เพื่อพูดใหม่อีกครั้งนะคะ';
         document.getElementById('keyboardRow').classList.remove('hidden');
       };
 
@@ -643,7 +655,7 @@ Respond strictly in valid JSON with these exact keys:
     function toggleMic() {
       if (!recognition) recognition = initSpeechRecognition();
       if (!recognition) {
-        document.getElementById('micStatus').textContent = 'เบราว์เซอร์นี้ไม่รองรับไมค์โดยตรง ใช้แป้นพิมพ์ด้านล่างแทนได้ค่ะ';
+        document.getElementById('micStatus').textContent = 'เบราว์เซอร์นี้ไม่รองรับไมค์ ใช้แป้นพิมพ์ด้านล่างแทนได้ค่ะ';
         document.getElementById('keyboardRow').classList.remove('hidden');
         return;
       }
@@ -712,7 +724,7 @@ Respond strictly in valid JSON with these exact keys:
 
     function resetAllData() {
       if (confirm('ต้องการรีเซ็ตคะแนนและคำศัพท์ทั้งหมดใช่ไหมคะ?')) {
-        localStorage.removeItem('thidatalk_ai_v1');
+        localStorage.removeItem('thidatalk_ai_v3');
         location.reload();
       }
     }
