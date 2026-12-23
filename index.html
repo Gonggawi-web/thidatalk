@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ThidaTalk - ครูสอนภาษาอังกฤษส่วนตัว (Voice-First)</title>
+  <title>ThidaTalk AI - ครูสอนภาษาอังกฤษส่วนตัว (Voice-First)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,20 +64,26 @@
       <div>
         <div class="flex items-center gap-1.5">
           <h1 class="font-bold text-base leading-none tracking-tight text-white">ThidaTalk</h1>
-          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">VOICE</span>
+          <span id="aiBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">AI</span>
         </div>
-        <p class="text-[11px] text-slate-300 mt-0.5">ครูธิดา · กดปุ่มพูดโต้ตอบทันที</p>
+        <p class="text-[11px] text-slate-300 mt-0.5">ครูธิดา · โต้ตอบอัจฉริยะด้วยเสียง</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/25 text-amber-300 text-xs font-semibold">
-        <span>🔥</span><span id="streakCount">1</span>
-      </div>
       <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-xs font-semibold">
-        <span>⭐</span><span id="xpCount">0</span><span>XP</span>
+        <span>⭐</span><span id="xpCount">0</span>
       </div>
+      <button onclick="openSettings()" class="w-9 h-9 rounded-full bg-slate-800/90 border border-white/15 flex items-center justify-center text-sm active:scale-95 transition" title="ตั้งค่า Gemini API Key">
+        ⚙️
+      </button>
     </div>
   </header>
+
+  <!-- API Key Warning Banner (if missing) -->
+  <div id="apiWarning" class="hidden px-4 py-2 bg-amber-500/15 border-b border-amber-400/30 flex items-center justify-between gap-2 text-xs text-amber-200 shrink-0">
+    <span>⚠️ ยังไม่ได้ใส่ Gemini API Key (คลิก ⚙️ เพื่อเปิดโหมด AI ฉลาดจริง)</span>
+    <button onclick="openSettings()" class="underline font-bold shrink-0">ใส่ Key</button>
+  </div>
 
   <!-- Progress Bar & Tabs -->
   <div class="px-4 pt-2.5 pb-2 shrink-0 bg-slate-950/35 border-b border-white/5">
@@ -91,7 +97,7 @@
 
     <div class="grid grid-cols-3 gap-1.5 bg-slate-900/70 p-1 rounded-xl border border-white/5">
       <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-slate-950 shadow">
-        🎙️ สนทนาเสียง
+        🎙️ สนทนา AI
       </button>
       <button onclick="switchTab('cards')" id="tab-cards" class="tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
         🗂️ คำศัพท์ (<span id="cardBadge">0</span>)
@@ -107,7 +113,7 @@
     <!-- Topics -->
     <div class="px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar shrink-0 border-b border-white/5">
       <button onclick="selectTopic('daily')" id="topic-daily" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 transition">
-        ☕ ทักทาย & ชีวิตประจำวัน
+        ☕ คุยทั่วไป
       </button>
       <button onclick="selectTopic('driver')" id="topic-driver" class="topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition">
         🚗 ผู้โดยสารต่างชาติ
@@ -131,10 +137,9 @@
 
     <!-- Voice Controls Bottom Bar -->
     <div class="glass px-4 pt-3 pb-4 shrink-0 border-t border-white/10">
-      <!-- Utility Row -->
       <div class="flex items-center justify-between gap-2 mb-3">
         <button onclick="toggleHint()" class="px-3 py-1.5 rounded-full text-[11px] font-medium bg-slate-800/90 text-amber-300 border border-amber-400/25 active:scale-95 transition">
-          💡 พูดไม่ออก? ดูคำใบ้
+          💡 คำใบ้ประโยค
         </button>
         <div class="flex items-center gap-1.5">
           <button onclick="toggleAutoSpeak()" id="autoSpeakBtn" class="px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
@@ -150,13 +155,13 @@
       <div id="hintBox" class="hidden mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-400/25 text-xs">
         <div class="flex items-center justify-between mb-1">
           <span class="text-amber-300 font-semibold">ลองพูดประโยคนี้ดูค่ะ:</span>
-          <button onclick="speakCurrentHint()" class="text-amber-300 underline text-[11px]">🔊 ฟังตัวอย่าง</button>
+          <button onclick="speakText(currentHint)" class="text-amber-300 underline text-[11px]">🔊 ฟังตัวอย่าง</button>
         </div>
         <p id="hintText" class="text-white font-medium"></p>
         <p id="hintThai" class="text-slate-300 text-[11px] mt-0.5"></p>
       </div>
 
-      <!-- Main Mic & Keyboard Fallback -->
+      <!-- Main Mic & Controls -->
       <div class="flex items-center justify-center gap-5">
         <button onclick="toggleKeyboard()" class="w-11 h-11 rounded-full bg-slate-800/90 border border-white/10 flex items-center justify-center text-lg active:scale-95 transition" title="พิมพ์ข้อความ">
           ⌨️
@@ -177,7 +182,7 @@
 
       <!-- Keyboard Input Drawer -->
       <div id="keyboardRow" class="hidden mt-3 flex gap-2">
-        <input id="textInput" type="text" placeholder="พิมพ์ภาษาอังกฤษที่นี่..."
+        <input id="textInput" type="text" placeholder="พิมพ์ภาษาอังกฤษหรือไทยที่นี่..."
           class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400"
           onkeydown="if(event.key==='Enter') sendTypedMessage()" />
         <button onclick="sendTypedMessage()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm active:scale-95 transition">
@@ -192,9 +197,9 @@
     <div class="glass p-4 rounded-2xl">
       <h2 class="text-sm font-bold text-amber-300 mb-2">➕ เพิ่มคำศัพท์ / ประโยคใหม่</h2>
       <div class="space-y-2">
-        <input id="newCardEn" type="text" placeholder="ภาษาอังกฤษ เช่น Keep up the good work"
+        <input id="newCardEn" type="text" placeholder="ภาษาอังกฤษ เช่น Could you speak more slowly?"
           class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-400" />
-        <input id="newCardTh" type="text" placeholder="คำแปลภาษาไทย เช่น ทำต่อไปนะ ดีมากเลย"
+        <input id="newCardTh" type="text" placeholder="คำแปลภาษาไทย เช่น พูดช้าลงหน่อยได้ไหมครับ?"
           class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-400" />
         <button onclick="addCustomCard()" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm active:scale-95 transition">
           บันทึกเข้า Flashcards
@@ -216,104 +221,125 @@
         <p id="statMessages" class="text-2xl font-bold text-indigo-300 mt-1">0 ประโยค</p>
       </div>
     </div>
-    <div class="glass p-4 rounded-2xl space-y-2">
-      <h3 class="text-sm font-bold text-white">💡 เคล็ดลับฝึกพูดกับ ThidaTalk</h3>
-      <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4">
-        <li>กดปุ่ม <strong class="text-amber-300">ไมโครโฟนสีทอง</strong> เพื่อพูดภาษาอังกฤษ แล้วฟังครูธิดาตอบกลับอัตโนมัติ</li>
-        <li>หากยังไม่มั่นใจ กด <strong class="text-amber-300">คำใบ้</strong> เพื่อดูประโยคตัวอย่างและกดฟังเสียงก่อนพูดตามได้</li>
-        <li>กด <strong class="text-emerald-300">บันทึกศัพท์</strong> จากกล่องแชทมาเก็บไว้ทบทวนเป็น Flashcards พลิก 3 มิติ</li>
-      </ul>
-    </div>
     <button onclick="resetAllData()" class="w-full py-2.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-300 text-xs font-semibold">
-      รีเซ็ตข้อมูลทั้งหมด
+      รีเซ็ตข้อมูลและคะแนนทั้งหมด
     </button>
   </section>
+
+  <!-- SETTINGS MODAL (API KEY) -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-5 space-y-4 border border-white/15">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">⚙️ ตั้งค่า Gemini AI</h2>
+        <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="space-y-2 text-xs text-slate-300">
+        <p>ใส่ <strong class="text-amber-300">Gemini API Key</strong> (ฟรี) เพื่อให้ครูธิดาคิดคำตอบและแก้ไวยากรณ์ตามที่เจ้านายพูดได้ทุกเรื่องค่ะ</p>
+        <p class="text-[11px] text-slate-400">ขอรับ Key ฟรีได้ที่: <span class="text-amber-300">aistudio.google.com/app/apikey</span></p>
+        <input id="apiKeyInput" type="password" placeholder="AIzaSy..."
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+      </div>
+      <div class="flex gap-2">
+        <button onclick="saveApiKey()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm active:scale-95 transition">
+          บันทึก Key
+        </button>
+        <button onclick="clearApiKey()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-rose-300 text-xs font-semibold">
+          ลบ Key
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const TOPICS = {
       daily: {
-        name: 'ทักทาย & ชีวิตประจำวัน',
+        name: 'คุยทั่วไปในชีวิตประจำวัน',
         intro: "Hello! I'm Thida, your English speaking partner. How is your day going?",
         introTh: "สวัสดีค่ะ! ธิดาเป็นคู่ซ้อมภาษาอังกฤษของคุณ วันนี้เป็นอย่างไรบ้างคะ?",
         hint: "My day is going well, thank you. How about you?",
-        hintTh: "วันนี้ของฉันดีมากครับ ขอบคุณนะ แล้วคุณล่ะเป็นไงบ้าง?",
-        replies: [
-          { en: "I'm doing great! What did you do today?", th: "ธิดาสบายดีค่ะ วันนี้เจ้านายทำอะไรมาบ้างคะ?", hint: "I drove around the city and listened to music.", hintTh: "ฉันขับรถรอบเมืองแล้วก็ฟังเพลงครับ" },
-          { en: "That sounds nice! Do you like coffee or tea in the morning?", th: "ฟังดูดีจังเลยค่ะ ตอนเช้าชอบดื่มกาแฟหรือชาคะ?", hint: "I usually drink iced coffee in the morning.", hintTh: "ปกติตอนเช้าฉันดื่มกาแฟเย็นครับ" },
-          { en: "Awesome! What are your plans for tonight?", th: "เยี่ยมเลยค่ะ คืนนี้มีแพลนทำอะไรบ้างคะ?", hint: "I want to relax and practice English with you.", hintTh: "ฉันอยากพักผ่อนแล้วก็ฝึกภาษาอังกฤษกับคุณครับ" }
-        ]
+        hintTh: "วันนี้ของฉันดีมากครับ ขอบคุณนะ แล้วคุณล่ะเป็นไงบ้าง?"
       },
       driver: {
-        name: 'ผู้โดยสารต่างชาติ',
+        name: 'บทสนทนากับผู้โดยสารต่างชาติ (ขับรถรับส่ง)',
         intro: "Hi! Could you take me to the airport, please? How long will it take?",
         introTh: "สวัสดีครับ รบกวนไปส่งที่สนามบินหน่อยได้ไหมครับ ใช้เวลานานแค่ไหน?",
         hint: "Sure! It will take about 30 minutes depending on traffic.",
-        hintTh: "ได้ครับ ใช้เวลาประมาณ 30 นาทีขึ้นอยู่กับสภาพการจราจรครับ",
-        replies: [
-          { en: "Thank you. Do you mind if we take the expressway?", th: "ขอบคุณครับ ถ้าขึ้นทางด่วนจะสะดวกไหมครับ?", hint: "Not at all! The expressway is faster. Is it okay if you pay the toll?", hintTh: "ได้เลยครับ ทางด่วนเร็วกว่า รบกวนผู้โดยสารจ่ายค่าทางด่วนได้ไหมครับ?" },
-          { en: "Sure, no problem. How much is the toll fee?", th: "ได้เลยครับ ไม่มีปัญหา ค่าทางด่วนเท่าไหร่ครับ?", hint: "It is 50 baht. Thank you very much!", hintTh: "50 บาทครับ ขอบคุณมากครับ!" },
-          { en: "Great! Please let me know when we arrive.", th: "เยี่ยมเลยครับ ถึงแล้วบอกผมด้วยนะครับ", hint: "We have arrived at the airport. Have a safe flight!", hintTh: "เราถึงสนามบินแล้วครับ เดินทางปลอดภัยนะครับ!" }
-        ]
+        hintTh: "ได้ครับ ใช้เวลาประมาณ 30 นาทีขึ้นอยู่กับสภาพการจราจรครับ"
       },
       music: {
-        name: 'ดนตรี & Gonggawi Studio',
+        name: 'การทำเพลง ดนตรี และ Gonggawi Studio',
         intro: "Welcome to Gonggawi Studio! What kind of music are you working on today?",
         introTh: "ยินดีต้อนรับสู่ Gonggawi Studio ค่ะ วันนี้กำลังทำเพลงแนวไหนอยู่คะ?",
         hint: "I'm working on a piano pop ballad with warm vocals.",
-        hintTh: "ฉันกำลังทำเพลงป๊อปบัลลาดเปียโนที่เสียงร้องอบอุ่นครับ",
-        replies: [
-          { en: "Ooh, I love piano ballads! Did you write the lyrics yourself?", th: "โอ้โห ชอบเพลงบัลลาดเปียโนมากเลยค่ะ เจ้านายแต่งเนื้อร้องเองไหมคะ?", hint: "Yes, I wrote both the Thai and English versions.", hintTh: "ใช่ครับ ฉันแต่งเองทั้งเวอร์ชันภาษาไทยและอังกฤษเลย" },
-          { en: "That's amazing! Which software do you use for mixing and tuning vocals?", th: "สุดยอดเลยค่ะ ใช้โปรแกรมไหนในการมิกซ์และจูนเสียงร้องคะ?", hint: "I use Cubase 13 and VariAudio to fine-tune every note.", hintTh: "ฉันใช้ Cubase 13 และ VariAudio เพื่อจูนเสียงทีละโน้ตครับ" },
-          { en: "Your songs must sound incredible! Where can I listen to them?", th: "เพลงของเจ้านายต้องเพราะมากแน่ๆ เลยค่ะ ฟังได้ที่ไหนคะ?", hint: "You can listen to them on YouTube under Gonggawi Studio.", hintTh: "ฟังได้ที่ช่อง YouTube ชื่อ Gonggawi Studio ครับ" }
-        ]
+        hintTh: "ฉันกำลังทำเพลงป๊อปบัลลาดเปียโนที่เสียงร้องอบอุ่นครับ"
       }
     };
 
-    const GRAMMAR_TIPS = [
-      { test: /\bi is\b/i, fix: "เปลี่ยน 'I is' เป็น 'I am'", tip: "ประธาน I ใช้คู่กับ am เสมอค่ะ" },
-      { test: /\bhe go\b/i, fix: "เปลี่ยน 'he go' เป็น 'he goes'", tip: "ประธานเอกพจน์ (he/she/it) กริยาต้องเติม s/es" },
-      { test: /\bshe go\b/i, fix: "เปลี่ยน 'she go' เป็น 'she goes'", tip: "ประธานเอกพจน์ (he/she/it) กริยาต้องเติม s/es" },
-      { test: /\bi am agree\b/i, fix: "ใช้ 'I agree' ได้เลย ไม่ต้องมี am", tip: "agree เป็นกริยาอยู่แล้วค่ะ" },
-      { test: /\bvery like\b/i, fix: "เปลี่ยน 'very like' เป็น 'really like'", tip: "ใช้ really ขยายกริยาอย่าง like ค่ะ" }
-    ];
-
-    let state = JSON.parse(localStorage.getItem('thidatalk_state_v2') || 'null') || {
+    let state = JSON.parse(localStorage.getItem('thidatalk_ai_v1') || 'null') || {
       xp: 0,
-      streak: 1,
       dailyCount: 0,
       totalMessages: 0,
       cards: [
-        { en: "How is your day going?", th: "วันนี้เป็นอย่างไรบ้าง?" },
-        { en: "Have a safe flight!", th: "เดินทางโดยสวัสดิภาพนะ!" }
+        { en: "Could you speak more slowly?", th: "พูดช้าลงหน่อยได้ไหมครับ?" },
+        { en: "How is your day going?", th: "วันนี้เป็นอย่างไรบ้าง?" }
       ]
     };
 
+    let apiKey = localStorage.getItem('thidatalk_gemini_key') || '';
     let currentTopic = 'daily';
-    let replyIndex = 0;
     let currentHint = TOPICS.daily.hint;
     let currentHintTh = TOPICS.daily.hintTh;
     let lastTeacherText = TOPICS.daily.intro;
     let autoSpeak = true;
     let speechRate = 1.0;
+    let chatHistory = [];
 
     let recognition = null;
     let isListening = false;
     let finalTranscript = '';
 
     function saveState() {
-      localStorage.setItem('thidatalk_state_v2', JSON.stringify(state));
+      localStorage.setItem('thidatalk_ai_v1', JSON.stringify(state));
       updateStatsUI();
     }
 
     function updateStatsUI() {
       document.getElementById('xpCount').textContent = state.xp;
-      document.getElementById('streakCount').textContent = state.streak;
       document.getElementById('statXp').textContent = state.xp + ' XP';
       document.getElementById('statMessages').textContent = state.totalMessages + ' ประโยค';
       document.getElementById('cardBadge').textContent = state.cards.length;
       const pct = Math.min(100, (state.dailyCount / 5) * 100);
       document.getElementById('dailyProgressBar').style.width = pct + '%';
       document.getElementById('dailyProgressText').textContent = state.dailyCount + '/5 ประโยค';
+      document.getElementById('apiWarning').classList.toggle('hidden', !!apiKey);
+      document.getElementById('aiBadge').textContent = apiKey ? 'GEMINI AI' : 'NO KEY';
+    }
+
+    function openSettings() {
+      document.getElementById('apiKeyInput').value = apiKey;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      if (!val) { alert('กรุณาวาง Gemini API Key ก่อนกดบันทึกนะคะ'); return; }
+      apiKey = val;
+      localStorage.setItem('thidatalk_gemini_key', apiKey);
+      updateStatsUI();
+      closeSettings();
+      alert('บันทึก Gemini API Key เรียบร้อยแล้วค่ะ! เจ้านายลองกดไมค์คุยกับธิดาได้เลยนะคะ 💖');
+    }
+
+    function clearApiKey() {
+      apiKey = '';
+      localStorage.removeItem('thidatalk_gemini_key');
+      document.getElementById('apiKeyInput').value = '';
+      updateStatsUI();
+      closeSettings();
     }
 
     function switchTab(tab) {
@@ -333,21 +359,17 @@
 
     function selectTopic(topicKey) {
       currentTopic = topicKey;
-      replyIndex = 0;
+      chatHistory = [];
       document.querySelectorAll('.topic-btn').forEach(btn => {
         btn.className = 'topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/10 transition';
       });
-      const activeBtn = document.getElementById('topic-' + topicKey);
-      if (activeBtn) {
-        activeBtn.className = 'topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 transition';
-      }
+      document.getElementById('topic-' + topicKey).className = 'topic-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 transition';
       const topic = TOPICS[topicKey];
       currentHint = topic.hint;
       currentHintTh = topic.hintTh;
       updateHintBox();
       document.getElementById('chatArea').innerHTML = '';
       addTeacherMessage(topic.intro, topic.introTh, false);
-      lastTeacherText = topic.intro;
     }
 
     function updateHintBox() {
@@ -362,9 +384,7 @@
     function toggleKeyboard() {
       const row = document.getElementById('keyboardRow');
       row.classList.toggle('hidden');
-      if (!row.classList.contains('hidden')) {
-        document.getElementById('textInput').focus();
-      }
+      if (!row.classList.contains('hidden')) document.getElementById('textInput').focus();
     }
 
     function toggleAutoSpeak() {
@@ -382,29 +402,22 @@
     }
 
     function speakText(text) {
-      if (!('speechSynthesis' in window)) {
-        alert('เบราว์เซอร์นี้ไม่รองรับเสียงอ่านค่ะ');
-        return;
-      }
-      const synth = window.speechSynthesis;
-      if (synth.speaking || synth.pending) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        const synth = window.speechSynthesis;
         synth.cancel();
-      }
-      setTimeout(() => {
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'en-US';
-        utter.rate = speechRate;
-        utter.volume = 1.0;
-        const voices = synth.getVoices();
-        const enVoice = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
-        if (enVoice) utter.voice = enVoice;
-        synth.resume();
-        synth.speak(utter);
-      }, 60);
-    }
-
-    function speakCurrentHint() {
-      speakText(currentHint);
+        setTimeout(() => {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = speechRate;
+          utter.volume = 1.0;
+          const voices = synth.getVoices();
+          const enVoice = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
+          if (enVoice) utter.voice = enVoice;
+          synth.resume();
+          synth.speak(utter);
+        }, 80);
+      } catch (e) {}
     }
 
     function replayLastTeacher() {
@@ -440,30 +453,84 @@
       if (shouldSpeak && autoSpeak) speakText(en);
     }
 
-    function checkGrammar(text) {
-      for (const rule of GRAMMAR_TIPS) {
-        if (rule.test.test(text)) return rule;
-      }
-      return null;
+    function addThinkingBubble() {
+      const chat = document.getElementById('chatArea');
+      const el = document.createElement('div');
+      el.id = 'thinkingBubble';
+      el.className = 'flex items-start gap-2.5';
+      el.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-purple-500 flex items-center justify-center text-xs shrink-0">ธิดา</div>
+        <div class="glass rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs text-amber-200 animate-pulse">
+          กำลังคิดคำตอบ...
+        </div>
+      `;
+      chat.appendChild(el);
+      chat.scrollTop = chat.scrollHeight;
     }
 
-    function addUserMessage(text) {
+    function removeThinkingBubble() {
+      const el = document.getElementById('thinkingBubble');
+      if (el) el.remove();
+    }
+
+    async function callGemini(userText) {
+      if (!apiKey) {
+        return {
+          reply_en: "Please tap the gear icon at the top right to add your free Gemini API key so I can reply smartly!",
+          reply_th: "กรุณาแตะรูปฟันเฟืองมุมขวาบนเพื่อใส่ Gemini API Key ฟรี ธิดาจะได้คุยโต้ตอบตามที่เจ้านายพูดได้ทุกเรื่องค่ะ",
+          grammar_tip: "",
+          next_hint_en: "I will add the API key now.",
+          next_hint_th: "เดี๋ยวฉันไปใส่ API Key ก่อนนะ"
+        };
+      }
+
+      const systemPrompt = `You are Thida (ธิดา), a warm, encouraging AI English speaking tutor for a Thai learner (call him "เจ้านาย" in Thai tips/translations).
+Current roleplay topic: ${TOPICS[currentTopic].name}.
+Always reply naturally and directly to what the user just said!
+Respond strictly in valid JSON with these exact keys:
+{
+  "reply_en": "Your natural, friendly conversational reply in English (1-2 short sentences).",
+  "reply_th": "Thai translation of your reply.",
+  "grammar_tip": "If the user made an English grammar mistake, explain briefly in Thai how to say it naturally. Otherwise return empty string \"\".",
+  "next_hint_en": "A natural short English sentence the user could say next.",
+  "next_hint_th": "Thai translation of the hint."
+}`;
+
+      const contents = [
+        ...chatHistory.slice(-6),
+        { role: "user", parts: [{ text: userText }] }
+      ];
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error('HTTP ' + res.status);
+      }
+
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      return JSON.parse(raw);
+    }
+
+    async function handleUserMessage(text) {
       const chat = document.getElementById('chatArea');
-      const tip = checkGrammar(text);
       const wrap = document.createElement('div');
       wrap.className = 'flex flex-col items-end gap-1.5';
+      const msgId = 'msg-' + Date.now();
       wrap.innerHTML = `
         <div class="bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 rounded-2xl rounded-tr-sm px-3.5 py-2.5 max-w-[82%] font-medium text-sm shadow">
           ${text}
         </div>
-        ${tip ? `
-          <div class="bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2 max-w-[82%] text-xs text-rose-100">
-            <span class="font-bold text-rose-300">✨ คำแนะนำ:</span> ${tip.fix}<br/>
-            <span class="text-[11px] text-rose-200">${tip.tip}</span>
-          </div>
-        ` : `
-          <div class="text-[11px] text-emerald-300 pr-1">✓ ประโยคธรรมชาติมากเลยค่ะ +10 XP</div>
-        `}
+        <div id="${msgId}"></div>
       `;
       chat.appendChild(wrap);
       chat.scrollTop = chat.scrollHeight;
@@ -473,16 +540,37 @@
       state.totalMessages += 1;
       saveState();
 
-      const topic = TOPICS[currentTopic];
-      const next = topic.replies[replyIndex % topic.replies.length];
-      replyIndex += 1;
-      currentHint = next.hint;
-      currentHintTh = next.hintTh;
-      updateHintBox();
+      addThinkingBubble();
 
-      setTimeout(() => {
-        addTeacherMessage(next.en, next.th, true);
-      }, 650);
+      try {
+        const ai = await callGemini(text);
+        removeThinkingBubble();
+
+        const tipBox = document.getElementById(msgId);
+        if (ai.grammar_tip && ai.grammar_tip.trim()) {
+          tipBox.innerHTML = `<div class="bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2 max-w-[82%] text-xs text-rose-100"><span class="font-bold text-rose-300">✨ คำแนะนำ:</span> ${ai.grammar_tip}</div>`;
+        } else {
+          tipBox.innerHTML = `<div class="text-[11px] text-emerald-300 pr-1">✓ สื่อสารได้ดีมากค่ะ +10 XP</div>`;
+        }
+
+        if (ai.next_hint_en) {
+          currentHint = ai.next_hint_en;
+          currentHintTh = ai.next_hint_th || '';
+          updateHintBox();
+        }
+
+        chatHistory.push({ role: "user", parts: [{ text }] });
+        chatHistory.push({ role: "model", parts: [{ text: ai.reply_en }] });
+
+        addTeacherMessage(ai.reply_en, ai.reply_th || '', true);
+      } catch (err) {
+        removeThinkingBubble();
+        addTeacherMessage(
+          "Sorry, I couldn't connect to Gemini right now. Please check your API key or internet.",
+          "ขออภัยค่ะ เชื่อมต่อ Gemini ไม่สำเร็จ ลองเช็ก API Key หรืออินเทอร์เน็ตนะคะ (" + err.message + ")",
+          false
+        );
+      }
     }
 
     function sendTypedMessage() {
@@ -490,7 +578,7 @@
       const val = input.value.trim();
       if (!val) return;
       input.value = '';
-      addUserMessage(val);
+      handleUserMessage(val);
     }
 
     function initSpeechRecognition() {
@@ -514,11 +602,8 @@
         let interim = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += transcript;
-          } else {
-            interim += transcript;
-          }
+          if (event.results[i].isFinal) finalTranscript += transcript;
+          else interim += transcript;
         }
         document.getElementById('liveText').textContent = (finalTranscript + interim).trim() || 'กำลังฟัง...';
       };
@@ -536,9 +621,7 @@
       rec.onend = () => {
         const spoken = finalTranscript.trim();
         stopMicUI();
-        if (spoken) {
-          addUserMessage(spoken);
-        }
+        if (spoken) handleUserMessage(spoken);
       };
 
       return rec;
@@ -558,14 +641,9 @@
         document.getElementById('keyboardRow').classList.remove('hidden');
         return;
       }
-      if (isListening) {
-        recognition.stop();
-      } else {
-        try {
-          recognition.start();
-        } catch (err) {
-          stopMicUI();
-        }
+      if (isListening) recognition.stop();
+      else {
+        try { recognition.start(); } catch (err) { stopMicUI(); }
       }
     }
 
@@ -628,7 +706,7 @@
 
     function resetAllData() {
       if (confirm('ต้องการรีเซ็ตคะแนนและคำศัพท์ทั้งหมดใช่ไหมคะ?')) {
-        localStorage.removeItem('thidatalk_state_v2');
+        localStorage.removeItem('thidatalk_ai_v1');
         location.reload();
       }
     }
