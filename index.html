@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ThidaTalk AI v3</title>
+  <title>ThidaTalk AI v4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -55,9 +55,9 @@
       <div>
         <div class="flex items-center gap-1.5">
           <h1 class="font-bold text-base leading-none tracking-tight text-white">ThidaTalk</h1>
-          <span id="aiBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">v3 AI</span>
+          <span id="aiBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">v4 AI</span>
         </div>
-        <p id="modelSubtitle" class="text-[11px] text-slate-300 mt-0.5">ครูธิดา · รุ่น v3 (ดึงโมเดลอัตโนมัติ)</p>
+        <p id="modelSubtitle" class="text-[11px] text-slate-300 mt-0.5">ครูธิดา · รุ่น v4 (กรองโมเดลแชทอัตโนมัติ)</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
@@ -215,7 +215,7 @@
         <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
       <div class="space-y-2 text-xs text-slate-300">
-        <p>วาง <strong class="text-amber-300">Gemini API Key</strong> แล้วกดบันทึกค่ะ ระบบจะค้นหาโมเดลที่ Key นี้รองรับให้อัตโนมัติ</p>
+        <p>วาง <strong class="text-amber-300">Gemini API Key</strong> แล้วกดบันทึกค่ะ ระบบจะเลือกโมเดลสำหรับคุยแชทโดยเฉพาะให้อัตโนมัติ</p>
         <input id="apiKeyInput" type="password" placeholder="AIzaSy..."
           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
       </div>
@@ -266,7 +266,7 @@
     };
 
     let apiKey = localStorage.getItem('thidatalk_gemini_key') || '';
-    let activeModel = localStorage.getItem('thidatalk_active_model') || '';
+    let activeModel = localStorage.getItem('thidatalk_active_model_v4') || '';
     let currentTopic = 'daily';
     let currentHint = TOPICS.daily.hint;
     let currentHintTh = TOPICS.daily.hintTh;
@@ -293,10 +293,10 @@
       document.getElementById('dailyProgressBar').style.width = pct + '%';
       document.getElementById('dailyProgressText').textContent = state.dailyCount + '/5 ประโยค';
       document.getElementById('apiWarning').classList.toggle('hidden', !!apiKey);
-      document.getElementById('aiBadge').textContent = activeModel ? 'v3 OK' : 'v3 AI';
+      document.getElementById('aiBadge').textContent = activeModel ? 'v4 OK' : 'v4 AI';
       document.getElementById('modelSubtitle').textContent = activeModel
         ? 'เชื่อมแล้ว: ' + activeModel.replace('models/', '')
-        : 'ครูธิดา · รุ่น v3 (ดึงโมเดลอัตโนมัติ)';
+        : 'ครูธิดา · รุ่น v4 (กรองโมเดลแชทอัตโนมัติ)';
     }
 
     function openSettings() {
@@ -316,18 +316,26 @@
         throw new Error(`ตรวจ Key ไม่ผ่าน (${res.status}): ${errData?.error?.message || 'Unknown'}`);
       }
       const data = await res.json();
-      const usable = (data.models || []).filter(m =>
-        (m.supportedGenerationMethods || []).includes('generateContent') &&
-        m.name.includes('gemini')
-      );
-      if (!usable.length) throw new Error('Key นี้ไม่พบโมเดล Gemini ที่รองรับ generateContent');
-      // เลือก flash เป็นอันดับแรก
-      const preferred = usable.find(m => m.name.includes('2.5-flash'))
+      const usable = (data.models || []).filter(m => {
+        const name = (m.name || '').toLowerCase();
+        const methods = m.supportedGenerationMethods || [];
+        return methods.includes('generateContent') &&
+          name.includes('gemini') &&
+          !name.includes('tts') &&
+          !name.includes('image') &&
+          !name.includes('audio') &&
+          !name.includes('embedding') &&
+          !name.includes('vision');
+      });
+      if (!usable.length) throw new Error('Key นี้ไม่พบโมเดล Gemini สำหรับแชท');
+      const preferred = usable.find(m => m.name === 'models/gemini-2.5-flash')
+        || usable.find(m => m.name === 'models/gemini-2.0-flash')
+        || usable.find(m => m.name.includes('2.5-flash') && !m.name.includes('lite'))
         || usable.find(m => m.name.includes('2.0-flash'))
         || usable.find(m => m.name.includes('flash'))
         || usable[0];
-      activeModel = preferred.name; // เช่น "models/gemini-2.5-flash"
-      localStorage.setItem('thidatalk_active_model', activeModel);
+      activeModel = preferred.name;
+      localStorage.setItem('thidatalk_active_model_v4', activeModel);
       updateStatsUI();
       return activeModel;
     }
@@ -338,7 +346,7 @@
       apiKey = val;
       activeModel = '';
       localStorage.setItem('thidatalk_gemini_key', apiKey);
-      localStorage.removeItem('thidatalk_active_model');
+      localStorage.removeItem('thidatalk_active_model_v4');
       try {
         const m = await discoverModel();
         closeSettings();
@@ -353,7 +361,7 @@
       apiKey = '';
       activeModel = '';
       localStorage.removeItem('thidatalk_gemini_key');
-      localStorage.removeItem('thidatalk_active_model');
+      localStorage.removeItem('thidatalk_active_model_v4');
       document.getElementById('apiKeyInput').value = '';
       updateStatsUI();
       closeSettings();
@@ -501,7 +509,7 @@
         };
       }
 
-      if (!activeModel) {
+      if (!activeModel || activeModel.includes('tts')) {
         await discoverModel();
       }
 
